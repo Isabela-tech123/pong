@@ -31,6 +31,11 @@ function love.load()
     smallFont = love.graphics.newFont('font.ttf', 8)
     scoreFont = love.graphics.newFont('font.ttf', 32)
 
+    gameMode = 'pvp'
+    selectGameMode = 1
+    selectMessage = ''
+    messageTimer = 0
+
     sounds = {
         ['paddle_hit'] = love.audio.newSource('sounds/paddle_hit.wav', 'static'),
         ['score'] = love.audio.newSource('sounds/score.wav', 'static'),
@@ -146,47 +151,81 @@ function  love.update(dt)
         player1.dy = 0
     end
 
-    if love.keyboard.isDown('up') then
-        player2.dy = -PADDLE_SPEED
-    elseif love.keyboard.isDown('down') then
-        player2.dy = PADDLE_SPEED
+    if gameMode == 'pvp' then
+        if love.keyboard.isDown('up') then
+            player2.dy = -PADDLE_SPEED
+        elseif love.keyboard.isDown('down') then
+            player2.dy = PADDLE_SPEED
+        else
+            player2.dy = 0
+        end
     else
-        player2.dy = 0
+        local paddle2Center = player2.y + player2.height / 2
+        local deadspace = 6
+
+        if ball.dx > 0 then
+            if ball.y < paddle2Center - deadspace then
+                player2.dy = -PADDLE_SPEED * 0.7
+            elseif ball.y > paddle2Center + deadspace then
+                player2.dy = PADDLE_SPEED * 0.7
+            else
+                player2.dy = 0
+            end
+        else
+            player2.dy = 0
+        end
     end
 
-    if gameState == 'play' then
-        ball:update(dt)
-    end
+        if gameState == 'play' then
+            ball:update(dt)
+        end
 
-    player1:update(dt)
-    player2:update(dt)
+        player1:update(dt)
+        player2:update(dt)
 end
 
 function love.keypressed(key)
     if key == 'escape' then
         love.event.quit()
+    elseif gameState == 'start' then
+        if key == '1' then
+            selectGameMode = 1
+            selectMessage = 'PVP mode selected'
+            messageTimer = 2
+        elseif key == '2'  then
+                selectGameMode = 2
+                selectMessage = 'AI mode selected'
+                messageTimer = 2
+        elseif key == 'enter' or key == 'return' then
+                if selectGameMode == 1 then
+                    gameMode = 'pvp'
+                else
+                    gameMode = 'ai'
+                end
+                gameState = 'serve'
+            end
+    elseif gameState == 'serve' then
+        --if key == 'enter' or key == 'return' then
+        gameState = 'play'
+        --end
+    elseif gameState == 'done' then
 
-    elseif key == 'enter' or key == 'return' then
-        if gameState == 'start' then
             gameState = 'serve'
-        elseif gameState == 'serve' then
-            gameState = 'play'
-        elseif gameState == 'done' then
-
             ball:reset()
 
             player1Score = 0
             player2Score = 0
 
-            gameState = 'serve'
+            
             if winningPlayer == 1 then
                 servingPlayer = 2
             else
                 servingPlayer = 1
             end
         end
-    end
 end
+
+
 
 
 function love.draw()
@@ -196,9 +235,16 @@ function love.draw()
 
     displayScore()
 
+
+
     if gameState == 'start' then
         love.graphics.setFont(smallFont)
-        love.graphics.printf('Press Enter to Begin', 0, 20, VIRTUAL_WIDTH, 'center')
+        --love.graphics.printf('Press Enter to Begin', 0, 20, VIRTUAL_WIDTH, 'center')
+        love.graphics.printf('Press UP or W to play PVP',0,VIRTUAL_HEIGHT / 2 + 5, VIRTUAL_WIDTH, 'center' )
+        love.graphics.printf('Press DOWN or S to play against AI',0,VIRTUAL_HEIGHT / 2 + 20, VIRTUAL_WIDTH, 'center' )
+        if selectMessage ~= '' then
+            love.graphics.printf(selectMessage, 0, VIRTUAL_HEIGHT - 30, VIRTUAL_WIDTH, 'center')
+        end
     elseif gameState == 'serve' then
         love.graphics.setFont(smallFont)
         love.graphics.printf('Player ' ..tostring(servingPlayer) .."'s serve", 0, 10, VIRTUAL_WIDTH, 'center')
